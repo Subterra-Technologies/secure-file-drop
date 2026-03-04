@@ -1,0 +1,9 @@
+tokens/*.json
+tokens/*.used
+uploads/*
+!uploads/.gitkeep
+!tokens/.gitkeep
+*.log
+*.pyc
+__pycache__/
+.env

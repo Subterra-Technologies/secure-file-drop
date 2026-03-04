@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subterra — Secure File Upload</title>
+  <link href="https://releases.transloadit.com/uppy/v3.27.0/uppy.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FAF9F7;
+      --surface: #1D1918;
+      --surface-raised: #2a2523;
+      --border: #3d3533;
+      --text: #fafafa;
+      --text-secondary: #b5aca8;
+      --text-dim: #8a7f7a;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --success: #22c55e;
+      --error: #ef4444;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      perspective: 1000px;
+    }
+
+    .tray {
+      width: 100%;
+      max-width: 740px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 2.5rem 2.5rem 2rem;
+      box-shadow:
+        0 20px 60px rgba(29,25,24,0.35),
+        0 4px 12px rgba(29,25,24,0.2),
+        0 0 0 1px rgba(255,255,255,0.04) inset;
+      transform-style: preserve-3d;
+      transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
+      will-change: transform;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .logo {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 -0.5rem 1.5rem;
+    }
+
+    .status-msg {
+      text-align: center;
+      padding: 3rem 1rem;
+      font-size: 1rem;
+    }
+
+    .status-msg.error { color: #fca5a5; }
+    .status-msg.success { color: #86efac; }
+
+    /* Throughput display */
+    #throughput-bar {
+      display: none;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-top: 1.25rem;
+      font-size: 0.85rem;
+    }
+
+    #throughput-bar .stats-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    #throughput-bar .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+
+    #throughput-bar .stat-label {
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.25rem;
+    }
+
+    #throughput-bar .stat-value {
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #throughput-bar .stat-value.accent {
+      color: var(--accent);
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 1.75rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .footer .secure-note {
+      color: var(--text-dim);
+      font-size: 0.72rem;
+    }
+
+    .footer .powered-by {
+      color: var(--text-dim);
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+    }
+
+    .footer .powered-by a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+
+    .footer .powered-by a:hover {
+      color: var(--accent-hover);
+    }
+
+    /* Uppy dark overrides */
+    .uppy-Dashboard-inner {
+      background: var(--surface) !important;
+      border: none !important;
+      border-radius: 10px !important;
+    }
+    .uppy-Dashboard-innerWrap { background: var(--surface) !important; }
+    .uppy-Dashboard-AddFiles {
+      border: 2px dashed var(--border) !important;
+      border-radius: 10px !important;
+      background: var(--surface-raised) !important;
+      transition: border-color 0.2s, background 0.2s !important;
+    }
+    .uppy-Dashboard-AddFiles:hover {
+      border-color: #4d4340 !important;
+      background: #2e2825 !important;
+    }
+    .uppy-Dashboard-AddFiles-title {
+      color: var(--text) !important;
+      font-size: 1.05rem !important;
+    }
+    .uppy-Dashboard-browse {
+      color: var(--accent) !important;
+      font-weight: 600 !important;
+    }
+    .uppy-Dashboard-browse:hover {
+      color: var(--accent-hover) !important;
+    }
+    .uppy-Dashboard-note {
+      color: var(--text-dim) !important;
+    }
+    .uppy-Dashboard-dropFilesHereHint {
+      color: var(--accent) !important;
+      border: 2px dashed var(--accent) !important;
+      background: rgba(59, 130, 246, 0.06) !important;
+      border-radius: 10px !important;
+    }
+    .uppy-DashboardContent-bar {
+      background: var(--surface) !important;
+      border-color: var(--border) !important;
+    }
+    .uppy-DashboardContent-title { color: var(--text) !important; }
+    .uppy-DashboardContent-back { color: var(--accent) !important; }
+    .uppy-DashboardContent-addMore svg { fill: var(--text-secondary) !important; }
+    .uppy-Dashboard-Item {
+      background: var(--surface-raised) !important;
+      border-color: var(--border) !important;
+    }
+    .uppy-Dashboard-Item-name { color: var(--text) !important; }
+    .uppy-Dashboard-Item-statusSize { color: var(--text-dim) !important; }
+    .uppy-Dashboard-Item-action--remove { color: var(--text-dim) !important; }
+    .uppy-StatusBar {
+      background: var(--surface) !important;
+      border-color: var(--border) !important;
+    }
+    .uppy-StatusBar-statusPrimary { color: var(--text) !important; }
+    .uppy-StatusBar-statusSecondary { color: var(--text-dim) !important; }
+    .uppy-StatusBar-actionBtn--upload {
+      background: var(--accent) !important;
+      color: #fff !important;
+      font-weight: 600 !important;
+      padding: 8px 24px !important;
+      border-radius: 8px !important;
+      transition: background 0.15s !important;
+    }
+    .uppy-StatusBar-actionBtn--upload:hover {
+      background: var(--accent-hover) !important;
+    }
+    .uppy-StatusBar-progress { background: var(--accent) !important; }
+    .uppy-StatusBar.is-complete .uppy-StatusBar-progress {
+      background: var(--success) !important;
+    }
+    .uppy-StatusBar.is-complete .uppy-StatusBar-statusPrimary {
+      color: var(--success) !important;
+    }
+    .uppy-Dashboard-AddFiles-info { color: var(--text-dim) !important; }
+    .uppy-size--md .uppy-Dashboard-AddFiles-title {
+      font-size: 1.15rem !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="tray" id="tray">
+    <div class="header">
+      <div class="logo">Subterra</div>
+      <h1>Secure File Upload</h1>
+      <p>Drag and drop your files below. Uploads are encrypted in transit and resume automatically.</p>
+    </div>
+    <div class="divider"></div>
+    <div id="upload-area">
+      <div id="status" class="status-msg">Validating upload link...</div>
+      <div id="uppy-dashboard" style="display:none;"></div>
+    </div>
+    <div id="throughput-bar">
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-label">Speed</span>
+          <span class="stat-value accent" id="tp-speed">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Transferred</span>
+          <span class="stat-value" id="tp-transferred">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Elapsed</span>
+          <span class="stat-value" id="tp-elapsed">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Remaining</span>
+          <span class="stat-value" id="tp-eta">--</span>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="secure-note">Files are encrypted in transit. This link is single-use.</div>
+      <div class="powered-by">Powered by Subterra Upload</div>
+    </div>
+  </div>
+
+  <script src="https://releases.transloadit.com/uppy/v3.27.0/uppy.min.js"></script>
+  <script>
+    (function () {
+      // --- Tilt effect ---
+      var tray = document.getElementById('tray');
+      var tiltMax = 4; // degrees
+      var glowStrength = 0.08;
+
+      tray.addEventListener('mousemove', function (e) {
+        var rect = tray.getBoundingClientRect();
+        var x = (e.clientX - rect.left) / rect.width;  // 0..1
+        var y = (e.clientY - rect.top) / rect.height;   // 0..1
+
+        var rotateY = (x - 0.5) * tiltMax * 2;  // -tiltMax..+tiltMax
+        var rotateX = (0.5 - y) * tiltMax * 2;
+
+        tray.style.transform = 'rotateX(' + rotateX + 'deg) rotateY(' + rotateY + 'deg)';
+        tray.style.boxShadow =
+          (0 - rotateY * 2) + 'px ' + (20 + rotateX * 2) + 'px 60px rgba(29,25,24,0.35), ' +
+          (0 - rotateY) + 'px ' + (4 + rotateX) + 'px 12px rgba(29,25,24,0.2), ' +
+          '0 0 0 1px rgba(255,255,255,0.04) inset, ' +
+          'inset ' + (x * 120 - 60) + 'px ' + (y * 80 - 40) + 'px 120px rgba(255,255,255,' + glowStrength + ')';
+      });
+
+      tray.addEventListener('mouseleave', function () {
+        tray.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        tray.style.boxShadow =
+          '0 20px 60px rgba(29,25,24,0.35), ' +
+          '0 4px 12px rgba(29,25,24,0.2), ' +
+          '0 0 0 1px rgba(255,255,255,0.04) inset';
+      });
+
+      // --- Upload logic ---
+      var statusEl = document.getElementById('status');
+      var dashboardEl = document.getElementById('uppy-dashboard');
+      var throughputBar = document.getElementById('throughput-bar');
+      var tpSpeed = document.getElementById('tp-speed');
+      var tpTransferred = document.getElementById('tp-transferred');
+      var tpElapsed = document.getElementById('tp-elapsed');
+      var tpEta = document.getElementById('tp-eta');
+
+      var params = new URLSearchParams(window.location.search);
+      var token = params.get('token');
+
+      if (!token) {
+        statusEl.textContent = 'Invalid upload link. No token provided.';
+        statusEl.classList.add('error');
+        return;
+      }
+
+      statusEl.style.display = 'none';
+      dashboardEl.style.display = 'block';
+
+      var uploadStartTime = 0;
+      var lastBytes = 0;
+      var lastTime = 0;
+      var speedSamples = [];
+
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        var k = 1024;
+        var sizes = ['B', 'KB', 'MB', 'GB'];
+        var i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(i > 1 ? 1 : 0) + ' ' + sizes[i];
+      }
+
+      function formatSpeed(bytesPerSec) {
+        if (bytesPerSec === 0) return '--';
+        var k = 1024;
+        var sizes = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
+        var i = Math.floor(Math.log(bytesPerSec) / Math.log(k));
+        return (bytesPerSec / Math.pow(k, i)).toFixed(1) + ' ' + sizes[i];
+      }
+
+      function formatTime(seconds) {
+        if (!seconds || seconds === Infinity) return '--';
+        seconds = Math.round(seconds);
+        if (seconds < 60) return seconds + 's';
+        var m = Math.floor(seconds / 60);
+        var s = seconds % 60;
+        if (m < 60) return m + 'm ' + (s < 10 ? '0' : '') + s + 's';
+        var h = Math.floor(m / 60);
+        m = m % 60;
+        return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
+      }
+
+      var uppy = new Uppy.Uppy({
+        restrictions: {
+          maxFileSize: 16106127360,
+        },
+        autoProceed: false,
+      });
+
+      uppy.use(Uppy.Dashboard, {
+        target: '#uppy-dashboard',
+        inline: true,
+        height: 340,
+        width: '100%',
+        proudlyDisplayPoweredByUppy: false,
+        showProgressDetails: true,
+        note: 'Files up to 15 GB. Resume support enabled.',
+        theme: 'dark',
+        doneButtonHandler: null,
+      });
+
+      uppy.use(Uppy.Tus, {
+        endpoint: '/files/',
+        chunkSize: 96468992,
+        limit: 3,
+        retryDelays: [0, 1000, 3000, 5000, 10000],
+        removeFingerprintOnSuccess: true,
+        headers: {
+          'X-Upload-Token': token,
+        },
+      });
+
+      uppy.on('upload', function () {
+        uploadStartTime = Date.now();
+        lastBytes = 0;
+        lastTime = uploadStartTime;
+        speedSamples = [];
+        throughputBar.style.display = 'block';
+      });
+
+      uppy.on('progress', function (progress) {
+        var now = Date.now();
+        var totalSize = 0;
+        var totalUploaded = 0;
+
+        var files = uppy.getFiles();
+        for (var i = 0; i < files.length; i++) {
+          totalSize += files[i].size || 0;
+          if (files[i].progress && files[i].progress.bytesUploaded) {
+            totalUploaded += files[i].progress.bytesUploaded;
+          }
+        }
+
+        var dt = (now - lastTime) / 1000;
+        if (dt > 0.3) {
+          var db = totalUploaded - lastBytes;
+          var instantSpeed = db / dt;
+
+          speedSamples.push(instantSpeed);
+          if (speedSamples.length > 8) speedSamples.shift();
+
+          lastBytes = totalUploaded;
+          lastTime = now;
+        }
+
+        var avgSpeed = 0;
+        if (speedSamples.length > 0) {
+          var sum = 0;
+          for (var j = 0; j < speedSamples.length; j++) sum += speedSamples[j];
+          avgSpeed = sum / speedSamples.length;
+        }
+
+        var elapsed = (now - uploadStartTime) / 1000;
+        var remaining = totalSize - totalUploaded;
+        var eta = avgSpeed > 0 ? remaining / avgSpeed : 0;
+
+        tpSpeed.textContent = formatSpeed(avgSpeed);
+        tpTransferred.textContent = formatBytes(totalUploaded) + ' / ' + formatBytes(totalSize);
+        tpElapsed.textContent = formatTime(elapsed);
+        tpEta.textContent = formatTime(eta);
+      });
+
+      uppy.on('complete', function (result) {
+        if (result.failed.length === 0) {
+          var elapsed = (Date.now() - uploadStartTime) / 1000;
+          var totalSize = 0;
+          var files = uppy.getFiles();
+          for (var i = 0; i < files.length; i++) totalSize += files[i].size || 0;
+          var avgSpeed = elapsed > 0 ? totalSize / elapsed : 0;
+
+          tpSpeed.textContent = formatSpeed(avgSpeed) + ' avg';
+          tpTransferred.textContent = formatBytes(totalSize);
+          tpElapsed.textContent = formatTime(elapsed);
+          tpEta.textContent = 'Done';
+
+          statusEl.style.display = 'block';
+          statusEl.textContent = 'Upload complete. Thank you!';
+          statusEl.classList.add('success');
+        }
+      });
+
+      uppy.on('upload-error', function (file, error) {
+        var msg = 'Upload failed.';
+        if (error && error.message) {
+          if (error.message.indexOf('token') !== -1 || error.message.indexOf('403') !== -1 || error.message.indexOf('401') !== -1) {
+            msg = 'This upload link has expired or already been used.';
+          } else {
+            msg = 'Upload error: ' + error.message;
+          }
+        }
+        statusEl.style.display = 'block';
+        statusEl.textContent = msg;
+        statusEl.classList.add('error');
+      });
+    })();
+  </script>
+</body>
+</html>

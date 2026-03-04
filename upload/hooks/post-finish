@@ -1,0 +1,75 @@
+#!/bin/sh
+set -e
+
+TOKEN_DIR="/var/lib/tokens"
+UPLOAD_DIR="/uploads"
+
+# tusd passes hook data as JSON on stdin (limit to 64KB to prevent DoS)
+INPUT=$(head -c 65536)
+
+# --- Clean up consumed token (.used file from pre-create) ---
+RAW=$(printf '%s' "$INPUT" | grep -o '"X-Upload-Token":\["[^"]*"' | head -1 | sed 's/.*\["//;s/".*//')
+TOKEN=$(printf '%s' "$RAW" | cut -d',' -f1 | tr -d ' ')
+
+if [ -n "$TOKEN" ]; then
+  # Re-validate token format before using in file path
+  if printf '%s' "$TOKEN" | grep -qE '^[a-f0-9]{48}$'; then
+    rm -f "${TOKEN_DIR}/${TOKEN}.used"
+    rm -f "${TOKEN_DIR}/${TOKEN}.json"
+  fi
+fi
+
+# --- Parse upload metadata safely via python3 ---
+PARSED=$(python3 -c "
+import json, sys
+
+data = json.loads(sys.argv[1])
+upload_id = data.get('ID', '')
+metadata = data.get('MetaData', {})
+filename = metadata.get('filename', '')
+print(f'{upload_id}\n{filename}')
+" "$INPUT" 2>/dev/null) || exit 0
+
+ID=$(echo "$PARSED" | sed -n '1p')
+FILENAME=$(echo "$PARSED" | sed -n '2p')
+
+if [ -z "$ID" ] || [ -z "$FILENAME" ]; then
+  exit 0
+fi
+
+# Validate upload ID format (tusd uses 32-char hex IDs)
+if ! printf '%s' "$ID" | grep -qE '^[a-f0-9]{32}$'; then
+  exit 0
+fi
+
+# Sanitize filename: strip path components, replace sketchy chars, strip leading dots
+SAFE_NAME=$(printf '%s' "$FILENAME" | sed 's/.*[\/\\]//; s/[^a-zA-Z0-9._-]/_/g; s/^\.*//')
+if [ -z "$SAFE_NAME" ]; then
+  exit 0
+fi
+
+SRC="${UPLOAD_DIR}/${ID}"
+SRC_INFO="${UPLOAD_DIR}/${ID}.info"
+
+# If target name already exists, append the upload ID to avoid collisions
+DST="${UPLOAD_DIR}/${SAFE_NAME}"
+if [ -f "$DST" ]; then
+  EXT="${SAFE_NAME##*.}"
+  BASE="${SAFE_NAME%.*}"
+  if [ "$EXT" = "$SAFE_NAME" ]; then
+    DST="${UPLOAD_DIR}/${BASE}_${ID}"
+  else
+    DST="${UPLOAD_DIR}/${BASE}_${ID}.${EXT}"
+  fi
+fi
+
+if [ -f "$SRC" ]; then
+  mv "$SRC" "$DST"
+fi
+
+# Move the .info sidecar too
+if [ -f "$SRC_INFO" ]; then
+  mv "$SRC_INFO" "${DST}.info"
+fi
+
+exit 0

@@ -1,0 +1,39 @@
+:8080 {
+	log {
+		output stderr
+	}
+
+	# Only serve index.html — reject all other static file requests
+	@index {
+		path / /index.html
+	}
+	handle @index {
+		root * /srv
+		file_server {
+			index index.html
+		}
+	}
+
+	handle /files/* {
+		reverse_proxy tusd:1080 {
+			header_up X-Forwarded-Host {header.Host}
+			header_up X-Forwarded-Proto "https"
+			flush_interval -1
+		}
+	}
+
+	# Reject everything else
+	handle {
+		respond 404
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cache-Control "no-cache, no-store, must-revalidate"
+		-Server
+		-Etag
+		-Last-Modified
+	}
+}

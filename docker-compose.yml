@@ -1,0 +1,100 @@
+services:
+  tusd:
+    image: tusproject/tusd:latest
+    container_name: tusd
+    restart: unless-stopped
+    volumes:
+      - upload-data:/uploads
+      - ./upload/hooks:/srv/tusd-hooks:ro
+      - ${TOKEN_DIR:-./tokens}:/var/lib/tokens:rw
+    command: >-
+      -upload-dir=/uploads
+      -hooks-dir=/srv/tusd-hooks
+      -max-size=${MAX_UPLOAD_SIZE:-16106127360}
+      -behind-proxy
+      -port=1080
+      -base-path=/files/
+      -cors-allow-origin=https://${UPLOAD_DOMAIN:-upload.example.com}
+      -cors-allow-methods=POST,PATCH,HEAD,DELETE,OPTIONS
+      -cors-allow-headers=Content-Type,Upload-Offset,Upload-Length,Upload-Metadata,Upload-Concat,Upload-Incomplete,Upload-Draft-Interop-Version,Tus-Resumable,X-Upload-Token
+      -cors-expose-headers=Upload-Offset,Upload-Length,Location,Tus-Resumable,Tus-Version,Tus-Extension,Tus-Max-Size,Upload-Metadata
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
+    networks:
+      - internal-net
+
+  upload-caddy:
+    image: caddy:2-alpine
+    container_name: upload-caddy
+    restart: unless-stopped
+    volumes:
+      - ./upload/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./upload/index.html:/srv/index.html:ro
+    depends_on:
+      - tusd
+    read_only: true
+    tmpfs:
+      - /config/caddy:size=10M
+      - /data/caddy:size=10M
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: '0.25'
+    networks:
+      - internal-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - upload-caddy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.5'
+    networks:
+      - internal-net
+      - egress-net
+
+volumes:
+  upload-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${UPLOAD_DIR:?UPLOAD_DIR must be set to an absolute path}
+
+networks:
+  # Internal network: no outbound internet (tusd, caddy)
+  internal-net:
+    driver: bridge
+    internal: true
+  # Egress network: cloudflared needs outbound to reach Cloudflare
+  egress-net:
+    driver: bridge
+    internal: false

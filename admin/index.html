@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subterra — Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FAF9F7;
+      --surface: #1D1918;
+      --surface-raised: #2a2523;
+      --border: #3d3533;
+      --text: #fafafa;
+      --text-secondary: #b5aca8;
+      --text-dim: #8a7f7a;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --success: #22c55e;
+      --error: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .tray {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 2rem 2.5rem;
+      box-shadow:
+        0 20px 60px rgba(29,25,24,0.35),
+        0 4px 12px rgba(29,25,24,0.2),
+        0 0 0 1px rgba(255,255,255,0.04) inset;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .logo {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 -0.5rem 1.5rem;
+    }
+
+    /* Forms */
+    .form-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .form-group.grow { flex: 1; min-width: 140px; }
+
+    .form-group label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 0.55rem 0.75rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    input::placeholder {
+      color: var(--text-dim);
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.25rem;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--error);
+      padding: 0.4rem 0.7rem;
+      font-size: 0.78rem;
+    }
+
+    .btn-danger:hover { background: rgba(239,68,68,0.12); }
+
+    .btn-copy {
+      background: transparent;
+      color: var(--accent);
+      padding: 0.4rem 0.7rem;
+      font-size: 0.78rem;
+    }
+
+    .btn-copy:hover { background: rgba(59,130,246,0.12); }
+
+    /* Created token result */
+    .token-result {
+      display: none;
+      margin-top: 1rem;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+    }
+
+    .token-result.show { display: block; }
+
+    .token-result .url-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .token-result .url-text {
+      flex: 1;
+      font-size: 0.82rem;
+      color: var(--accent);
+      word-break: break-all;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      background: var(--surface);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .token-result .result-label {
+      font-size: 0.78rem;
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0 0.75rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid rgba(61,53,51,0.5);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-active { background: rgba(34,197,94,0.15); color: var(--success); }
+    .badge-expired { background: rgba(239,68,68,0.15); color: var(--error); }
+    .badge-complete { background: rgba(34,197,94,0.15); color: var(--success); }
+    .badge-uploading { background: rgba(245,158,11,0.15); color: var(--warning); }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-dim);
+      font-size: 0.88rem;
+    }
+
+    .truncate {
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .text-dim { color: var(--text-dim); }
+    .text-secondary { color: var(--text-secondary); }
+
+    /* Disk usage bar */
+    .disk-bar-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .disk-bar {
+      flex: 1;
+      height: 20px;
+      background: var(--surface-raised);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .disk-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 10px;
+      transition: width 0.3s ease;
+    }
+
+    .disk-bar-fill.warn { background: var(--warning); }
+    .disk-bar-fill.critical { background: var(--error); }
+
+    .disk-stats {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .disk-stat-label {
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .disk-stat-value {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Progress bar in table */
+    .progress-bar {
+      width: 60px;
+      height: 6px;
+      background: var(--surface);
+      border-radius: 3px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 0.4rem;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--warning);
+      border-radius: 3px;
+      transition: width 0.3s;
+    }
+
+    .actions { white-space: nowrap; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      transition: transform 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="tray">
+      <div class="header">
+        <div class="logo">Subterra</div>
+        <h1>Admin Dashboard</h1>
+      </div>
+    </div>
+
+    <!-- Create Token -->
+    <div class="tray">
+      <h2>Create Token</h2>
+      <div class="divider"></div>
+      <form id="create-form" autocomplete="off">
+        <div class="form-row">
+          <div class="form-group grow">
+            <label for="label">Label</label>
+            <input type="text" id="label" placeholder="e.g. Client Name" required>
+          </div>
+          <div class="form-group">
+            <label for="hours">Expiry (hours)</label>
+            <input type="number" id="hours" value="24" min="1" max="8760" style="width:90px">
+          </div>
+          <div class="form-group">
+            <label for="max-gb">Max Size (GB)</label>
+            <input type="number" id="max-gb" value="15" min="0.1" max="100" step="0.1" style="width:90px">
+          </div>
+          <button type="submit" class="btn-primary">Create</button>
+        </div>
+      </form>
+      <div class="token-result" id="token-result">
+        <div class="result-label">Token created successfully</div>
+        <div class="url-row">
+          <div class="url-text" id="result-url"></div>
+          <button class="btn-copy" onclick="copyUrl()">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Tokens -->
+    <div class="tray">
+      <h2>Active Tokens</h2>
+      <div class="divider"></div>
+      <div class="table-wrap">
+        <div id="tokens-body"></div>
+      </div>
+    </div>
+
+    <!-- Uploads -->
+    <div class="tray">
+      <h2>Uploads</h2>
+      <div class="divider"></div>
+      <div class="table-wrap">
+        <div id="uploads-body"></div>
+      </div>
+    </div>
+
+    <!-- Disk Usage -->
+    <div class="tray">
+      <h2>Disk Usage</h2>
+      <div class="divider"></div>
+      <div id="disk-body">
+        <div class="empty-state">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- Utilities ---
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      var k = 1024;
+      var sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      var i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(i > 1 ? 1 : 0) + ' ' + sizes[i];
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '--';
+      var d = new Date(iso);
+      return d.toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
+      });
+    }
+
+    function timeLeft(iso) {
+      if (!iso) return '--';
+      var diff = new Date(iso) - new Date();
+      if (diff <= 0) return 'Expired';
+      var h = Math.floor(diff / 3600000);
+      var m = Math.floor((diff % 3600000) / 60000);
+      if (h > 24) return Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
+      return h + 'h ' + m + 'm';
+    }
+
+    function escapeHtml(s) {
+      var div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timeout);
+      el._timeout = setTimeout(function() { el.classList.remove('show'); }, 2500);
+    }
+
+    var lastCreatedUrl = '';
+
+    function copyUrl() {
+      if (!lastCreatedUrl) return;
+      navigator.clipboard.writeText(lastCreatedUrl).then(function() {
+        showToast('URL copied to clipboard');
+      });
+    }
+
+    function copyTokenUrl(url) {
+      navigator.clipboard.writeText(url).then(function() {
+        showToast('URL copied to clipboard');
+      });
+    }
+
+    // --- Auth ---
+    var adminToken = sessionStorage.getItem('admin_token') || '';
+
+    function promptForToken() {
+      var pw = prompt('Enter admin password:');
+      if (pw) {
+        adminToken = pw;
+        sessionStorage.setItem('admin_token', pw);
+      }
+      return pw;
+    }
+
+    // --- API calls ---
+    function api(method, path, body) {
+      var opts = { method: method, headers: {} };
+      if (adminToken) {
+        opts.headers['Authorization'] = 'Bearer ' + adminToken;
+      }
+      if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      return fetch(path, opts).then(function(r) {
+        if (r.status === 401) {
+          if (promptForToken()) {
+            return api(method, path, body);
+          }
+          return r.json().then(function(data) {
+            return { ok: false, status: 401, data: data };
+          });
+        }
+        return r.json().then(function(data) {
+          return { ok: r.ok, status: r.status, data: data };
+        });
+      });
+    }
+
+    // --- Render tokens ---
+    function renderTokens(tokens) {
+      var el = document.getElementById('tokens-body');
+      if (!tokens.length) {
+        el.innerHTML = '<div class="empty-state">No tokens yet. Create one above.</div>';
+        return;
+      }
+      var html = '<table><thead><tr>' +
+        '<th>Label</th><th>Created</th><th>Expires</th><th>Status</th><th>Max Size</th><th>URL</th><th></th>' +
+        '</tr></thead><tbody>';
+      for (var i = 0; i < tokens.length; i++) {
+        var t = tokens[i];
+        var badge = t.expired
+          ? '<span class="badge badge-expired">Expired</span>'
+          : '<span class="badge badge-active">Active</span>';
+        var remaining = t.expired ? '' : '<br><span class="text-dim" style="font-size:0.72rem">' + escapeHtml(timeLeft(t.valid_until)) + ' left</span>';
+        html += '<tr>' +
+          '<td>' + escapeHtml(t.label) + '</td>' +
+          '<td class="text-secondary">' + formatDate(t.created) + '</td>' +
+          '<td class="text-secondary">' + formatDate(t.valid_until) + remaining + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td class="text-secondary">' + formatBytes(t.max_size) + '</td>' +
+          '<td class="actions"><button class="btn-copy" onclick="copyTokenUrl(' + JSON.stringify(t.url) + ')">Copy URL</button></td>' +
+          '<td class="actions"><button class="btn-danger" onclick="deleteToken(' + JSON.stringify(t.id) + ')">Delete</button></td>' +
+          '</tr>';
+      }
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    // --- Render uploads ---
+    var hasInProgress = false;
+
+    function renderUploads(uploads) {
+      var el = document.getElementById('uploads-body');
+      hasInProgress = false;
+      if (!uploads.length) {
+        el.innerHTML = '<div class="empty-state">No uploads found.</div>';
+        return;
+      }
+      var html = '<table><thead><tr>' +
+        '<th>File</th><th>Size</th><th>Type</th><th>Status</th><th>Date</th><th></th>' +
+        '</tr></thead><tbody>';
+      for (var i = 0; i < uploads.length; i++) {
+        var u = uploads[i];
+        var statusHtml;
+        if (u.status === 'complete') {
+          statusHtml = '<span class="badge badge-complete">Complete</span>';
+        } else {
+          hasInProgress = true;
+          statusHtml = '<span class="progress-bar"><span class="progress-bar-fill" style="width:' + u.progress + '%"></span></span>' +
+            '<span class="badge badge-uploading">' + u.progress + '%</span>';
+        }
+        var displayName = u.status === 'complete' ? u.filename : u.original_name;
+        html += '<tr>' +
+          '<td class="truncate" title="' + escapeHtml(u.filename) + '">' + escapeHtml(displayName) + '</td>' +
+          '<td class="text-secondary" style="white-space:nowrap">' + formatBytes(u.size) + (u.status !== 'complete' ? ' / ' + formatBytes(u.total_size) : '') + '</td>' +
+          '<td class="text-secondary">' + escapeHtml(u.type) + '</td>' +
+          '<td>' + statusHtml + '</td>' +
+          '<td class="text-secondary" style="white-space:nowrap">' + escapeHtml(u.date) + '</td>' +
+          '<td class="actions"><button class="btn-danger" onclick="deleteUpload(' + JSON.stringify(u.filename) + ')">Delete</button></td>' +
+          '</tr>';
+      }
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    // --- Render disk ---
+    function renderDisk(d) {
+      var el = document.getElementById('disk-body');
+      var cls = '';
+      if (d.percent > 90) cls = 'critical';
+      else if (d.percent > 75) cls = 'warn';
+      el.innerHTML =
+        '<div class="disk-bar-container">' +
+          '<div class="disk-bar"><div class="disk-bar-fill ' + cls + '" style="width:' + d.percent + '%"></div></div>' +
+          '<span class="text-secondary" style="font-size:0.85rem;font-weight:600;white-space:nowrap">' + d.percent + '%</span>' +
+        '</div>' +
+        '<div class="disk-stats">' +
+          '<div><span class="disk-stat-label">Used</span><br><span class="disk-stat-value">' + formatBytes(d.used) + '</span></div>' +
+          '<div><span class="disk-stat-label">Free</span><br><span class="disk-stat-value">' + formatBytes(d.free) + '</span></div>' +
+          '<div><span class="disk-stat-label">Total</span><br><span class="disk-stat-value">' + formatBytes(d.total) + '</span></div>' +
+        '</div>';
+    }
+
+    // --- Actions ---
+    function deleteToken(id) {
+      if (!confirm('Delete this token?')) return;
+      api('DELETE', '/api/tokens/' + id).then(function(r) {
+        if (r.ok) {
+          showToast('Token deleted');
+          refreshTokens();
+        } else {
+          showToast('Error: ' + (r.data.error || 'Unknown'));
+        }
+      });
+    }
+
+    function deleteUpload(filename) {
+      if (!confirm('Delete "' + filename + '" and its sidecar?')) return;
+      api('DELETE', '/api/uploads/' + filename).then(function(r) {
+        if (r.ok) {
+          showToast('File deleted');
+          refreshUploads();
+          refreshDisk();
+        } else {
+          showToast('Error: ' + (r.data.error || 'Unknown'));
+        }
+      });
+    }
+
+    // --- Refresh loops ---
+    function refreshTokens() {
+      api('GET', '/api/tokens').then(function(r) { if (r.ok) renderTokens(r.data); });
+    }
+
+    function refreshUploads() {
+      api('GET', '/api/uploads').then(function(r) { if (r.ok) renderUploads(r.data); });
+    }
+
+    function refreshDisk() {
+      api('GET', '/api/disk').then(function(r) { if (r.ok) renderDisk(r.data); });
+    }
+
+    function refreshAll() {
+      refreshTokens();
+      refreshUploads();
+      refreshDisk();
+    }
+
+    // Adaptive polling: 5s if uploads in progress, 30s otherwise
+    var pollTimer = null;
+    function startPolling() {
+      clearTimeout(pollTimer);
+      var interval = hasInProgress ? 5000 : 30000;
+      pollTimer = setTimeout(function() {
+        refreshUploads();
+        refreshDisk();
+        startPolling();
+      }, interval);
+    }
+
+    // --- Create form ---
+    document.getElementById('create-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var label = document.getElementById('label').value.trim();
+      var hours = parseFloat(document.getElementById('hours').value) || 24;
+      var maxGb = parseFloat(document.getElementById('max-gb').value) || 15;
+      if (!label) return;
+
+      api('POST', '/api/tokens', { label: label, hours: hours, max_gb: maxGb }).then(function(r) {
+        if (r.ok) {
+          lastCreatedUrl = r.data.url;
+          document.getElementById('result-url').textContent = r.data.url;
+          document.getElementById('token-result').classList.add('show');
+          document.getElementById('label').value = '';
+          refreshTokens();
+          showToast('Token created');
+        } else {
+          showToast('Error: ' + (r.data.error || 'Unknown'));
+        }
+      });
+    });
+
+    // --- Init ---
+    refreshAll();
+    startPolling();
+  </script>
+</body>
+</html>
